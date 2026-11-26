@@ -5,12 +5,51 @@ et gérer les ligues de pronostics entre amis (`/ligues`), avec des comptes facu
 
 | Fichier | Rôle |
 |---|---|
-| `relais.js` | direct (boucle et route `/direct`), aiguillage vers les ligues et les comptes |
+| `relais.js` | direct (un tour de relevé et route `/direct`), aiguillage vers les ligues et les comptes |
+| `boucle.mjs` | boucle du direct, lancée par `direct.yml` (voir « Boucle du direct ») |
 | `ligues.js` | routes `/ligues` et `/comptes` |
 | `points.js` | barème ; module ES sans dépendance, utilisable aussi par le site |
 | `programme.js`, `publier-programme.mjs` | programme des matchs rangé dans KV (clé `programme`) |
 | `schema.sql` | tables D1 `ligues`, `membres`, `pronos`, `comptes`, `sessions`, `essais` |
 | `migrations.sql` | colonnes ajoutées après la création de la base, et leurs index |
+
+## Boucle du direct
+
+`direct.yml` lance `boucle.mjs`, qui appelle `tour` une fois par minute. La clé API-Football reste dans GitHub.
+
+**Le problème** : GitHub n'exécute qu'une partie des tâches programmées, avec des heures de retard. Du 20 au 25 novembre 2026,
+`mise-a-jour.yml` n'a eu que 2 à 3 lancements programmés par jour, pour 8 à 48 demandés ; `relais.yml`, qui en demande un
+toutes les 30 minutes, en a eu 4 en 40 h (du 24 au 26). Resserrer les créneaux ne suffit donc pas. Les 25 et 26 novembre, un lancement du direct
+est arrivé avant les matchs (04:52 et 02:47 UTC), puis a rendu la main aussitôt : ils commençaient plus de 3 h 15 après.
+
+**Depuis le 26 novembre 2026** :
+
+- **attente** : s'il reste un match aujourd'hui (jour UTC), la boucle l'attend. L'attente ne coûte aucun appel à
+  API-Football : le programme du jour est lu une fois et rangé dans KV ;
+- **relais** : un lancement dure 5 h 30 au plus (un job GitHub est coupé à 6 h). S'il reste alors des matchs, la boucle écrit
+  `relayer=true` et le workflow demande le suivant (`gh workflow run direct.yml`). Le jeton du job suffit, avec le droit
+  `actions: write` : aucun secret à créer. Le suivant attend la fin du précédent (`concurrency: direct`, sans annulation) ;
+- **fin** : après le dernier match, une fois son score final relu, ou au plafond du quota. Pas de relais après un échec ;
+- **créneaux** : toutes les 2 h, jour et nuit. Un seul lancement avant le premier match suffit à couvrir la journée.
+
+**Ce qui n'est pas garanti** :
+
+- si GitHub ne lance rien entre 00:00 UTC et le premier match, le début de la soirée est perdu (cela n'est pas arrivé du 23
+  au 26 novembre : au moins un lancement du direct précédait le premier match chaque jour, sur ces quatre jours seulement) ;
+- une boucle qui échoue, ou un relais refusé trois fois, n'est repris qu'au lancement programmé suivant ;
+- un changement de lancement coupe les relevés une à deux minutes ;
+- les jours de match, la chaîne peut attendre à vide plus de 10 h (près de 15 h en rejouant le 26 novembre). Les runners
+  standards sont gratuits pour un dépôt public, mais les conditions d'utilisation de GitHub Actions écartent les charges
+  disproportionnées à leur utilité.
+
+**Si cela ne suffit pas** : une minuterie Cloudflare (`[triggers]` de `wrangler.toml`) qui demande le lancement par
+`workflow_dispatch` peu avant les matchs, et le relance si la boucle ne tourne plus. Elle ne dépend pas des créneaux de GitHub
+et supprime les longues attentes. Elle demande un jeton GitHub « fine-grained » limité à ce dépôt (droit « Actions » en
+écriture), gardé en secret du Worker et à renouveler à son expiration. Non mise en place.
+
+**À la main** : *Actions → Direct football → Run workflow* démarre la boucle tout de suite. Pour l'arrêter, annuler le
+lancement en cours **et** celui en attente (un lancement annulé ne passe pas le relais) ; un créneau la redémarrera, sauf
+si le workflow est désactivé (`maintien.yml` le réactive le lundi).
 
 ## Programme des matchs
 

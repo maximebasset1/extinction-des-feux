@@ -1,7 +1,15 @@
 // tests du relais du direct avec une fausse API-Football et un faux stockage KV
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { tour, aCouvrir, servir, MARGE_SECURITE } from "../relais/relais.js";
+import { boucle } from "../relais/boucle.mjs";
+
+const RACINE = fileURLToPath(new URL("..", import.meta.url));
 
 const T0 = Date.parse("2026-11-22T13:00:00Z");
 const min = 60000;
@@ -20,7 +28,7 @@ function monde(reponses) {
     const r = reponses(chemin, appels.length);
     if (r.status) return new Response("{}", { status: r.status });
     return new Response(JSON.stringify({ errors: r.errors || [], response: r.response }),
-      { headers: { "x-ratelimit-requests-remaining": String(100 - appels.length) } });
+      { headers: { "x-ratelimit-requests-remaining": String(r.restant ?? 100 - appels.length) } });
   };
   const env = { API_FOOTBALL_KEY: "x", DIRECT: {
     get: async (k) => (kv.has(k) ? JSON.parse(kv.get(k)) : null), put: async (k, v) => { kv.set(k, v); } } };
@@ -194,4 +202,168 @@ test("un match manqué (resté NS après sa fenêtre de jeu) déclenche la relec
   assert.deepEqual(w.etat().matchs[0].g, [2, 1]);
   assert.equal(w.etat().matchs[1].st, "1H");
   assert.deepEqual(w.etat().matchs[1].g, [1, 0]);
+});
+
+/* ---- boucle du direct (relais/boucle.mjs), avec une montre simulée ---- */
+const muet = { log() {}, error() {} };
+
+function montre(depart) {
+  let t = Date.parse(depart);
+  return { lire: () => t, dormir: async (ms) => { t += ms; } };
+}
+
+const lancer = (env, h) => boucle(env, { dureeMaxMs: 330 * min, horloge: h.lire, dormir: h.dormir, journal: muet });
+
+/* fausse API-Football qui suit la montre : chaque match est à venir, en jeu pendant `duree` minutes, puis terminé */
+function soiree(h, matchs) {
+  const vu = ({ id, ko, duree = 115 }) => {
+    const m = Math.floor((h.lire() - Date.parse(ko)) / min);
+    if (m < 0) return fixture(id, 3, ko, "NS");
+    if (m < duree) return fixture(id, 3, ko, m < 45 ? "1H" : "2H", [1, 0], Math.min(m, 90));
+    return fixture(id, 3, ko, "FT", [2, 1], 90);
+  };
+  const releves = [];   // heure de chaque relevé en direct
+  const w = monde((c) => {
+    if (c.startsWith("fixtures?date")) return { response: matchs.map(vu) };
+    releves.push(h.lire());
+    return { response: matchs.map(vu).filter((f) => ["1H", "2H"].includes(f.fixture.status.short)) };
+  });
+  return { ...w, releves };
+}
+
+test("un lancement arrivé des heures avant le match l'attend au lieu de rendre la main", async () => {
+  const depart = "2026-11-26T02:47:00Z";   // le seul lancement arrivé à temps ce jour-là
+  const h = montre(depart);
+  const w = soiree(h, [{ id: 1, ko: "2026-11-26T17:45:00+00:00" }]);
+  const bilan = await lancer(w.env, h);
+  assert.ok(h.lire() - Date.parse(depart) >= 328 * min, `boucle arrêtée après ${(h.lire() - Date.parse(depart)) / min} min`);
+  assert.deepEqual(w.appels, ["fixtures?date=2026-11-26"]);   // l'attente ne coûte aucun appel
+  assert.equal(bilan?.relayer, true);
+});
+
+test("de relais en relais, le premier lancement du jour suit les matchs jusqu'au dernier coup de sifflet", async () => {
+  const h = montre("2026-11-26T02:47:00Z");
+  const matchs = [{ id: 1, ko: "2026-11-26T17:45:00+00:00" }, { id: 2, ko: "2026-11-26T20:00:00+00:00" }];
+  const w = soiree(h, matchs);
+  let lancements = 0, bilan;
+  do {
+    lancements += 1;
+    bilan = await lancer(w.env, h);
+    await h.dormir(2 * min);               // démarrage du lancement suivant
+  } while (bilan?.relayer && lancements < 10);
+  assert.equal(lancements, 4);
+  assert.equal(bilan.relayer, false);
+  assert.deepEqual(w.etat().matchs.map((m) => [m.st, m.g]), [["FT", [2, 1]], ["FT", [2, 1]]]);
+  assert.ok(w.appels.length <= 100 - MARGE_SECURITE, `appels : ${w.appels.length}`);
+  for (const { ko } of matchs) {           // du coup d'envoi à la fin du match, jamais plus de 6 min sans relevé
+    const debut = Date.parse(ko), fin = debut + 115 * min;
+    const heures = [debut, ...w.releves.filter((t) => t >= debut && t <= fin), fin];
+    const trou = Math.max(...heures.slice(1).map((t, i) => t - heures[i])) / min;
+    assert.ok(trou <= 6, `match de ${ko} : ${trou} min sans relevé`);
+  }
+});
+
+test("sans match aujourd'hui, la boucle rend la main au premier tour, sans relais", async () => {
+  const h = montre("2026-11-27T02:47:00Z");
+  const bilan = await lancer(soiree(h, []).env, h);
+  assert.equal(h.lire(), Date.parse("2026-11-27T02:47:00Z"));
+  assert.equal(bilan?.relayer, false);
+});
+
+test("le score final du dernier match est relu avant de rendre la main", async () => {
+  const h = montre("2026-11-26T19:50:00Z");
+  // le match déborde de sa fenêtre : il sort du direct alors que plus rien d'autre n'est à suivre
+  const w = soiree(h, [{ id: 1, ko: "2026-11-26T20:00:00+00:00", duree: 130 }]);
+  const bilan = await lancer(w.env, h);
+  assert.equal(w.etat().matchs[0].st, "FT");
+  assert.deepEqual(w.etat().matchs[0].g, [2, 1]);
+  assert.equal(bilan?.relayer, false);
+});
+
+test("une erreur au premier appel du jour ne fait pas conclure sur l'état de la veille", async () => {
+  const h = montre("2026-11-26T02:47:00Z");
+  const w = monde((c, n) => (n === 1 ? { status: 500 } : { response: [fixture(2, 3, "2026-11-26T17:45:00+00:00", "NS")] }));
+  await w.env.DIRECT.put("etat", JSON.stringify({ jour: "2026-11-25", matchs: [{ id: 1, ko: "2026-11-25T20:00:00+00:00", st: "FT" }] }));
+  const bilan = await lancer(w.env, h);
+  assert.equal(w.etat().jour, "2026-11-26");
+  assert.equal(bilan?.relayer, true);
+});
+
+test("programme du jour jamais lu : le lancement échoue au lieu de passer pour réussi", async () => {
+  const h = montre("2026-11-26T02:47:00Z");
+  const w = monde(() => ({ status: 500 }));
+  await assert.rejects(lancer(w.env, h), /programme du jour jamais lu/);
+});
+
+test("quota du jour épuisé : la boucle rend la main sans relais au lieu d'attendre pour rien", async () => {
+  const h = montre("2026-11-26T02:47:00Z");
+  const w = monde(() => ({ restant: MARGE_SECURITE, response: [fixture(1, 3, "2026-11-26T17:45:00+00:00", "NS")] }));
+  const bilan = await lancer(w.env, h);
+  assert.equal(h.lire(), Date.parse("2026-11-26T02:47:00Z"));
+  assert.equal(bilan?.relayer, false);
+});
+
+test("dix pannes de suite du stockage font échouer le lancement", async () => {
+  const h = montre("2026-11-26T02:47:00Z");
+  const env = { API_FOOTBALL_KEY: "x", DIRECT: { get: async () => { throw new Error("lecture KV etat : 500"); }, put: async () => {} } };
+  await assert.rejects(lancer(env, h), /10 échecs de suite/);
+});
+
+/* lance relais/boucle.mjs comme le fait le workflow ; `prealable` (module) s'exécute avant le script */
+function commande(variables, prealable) {
+  const env = { ...process.env };
+  for (const nom of ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "KV_ID", "API_FOOTBALL_KEY", "DUREE_MAX_MIN", "GITHUB_OUTPUT"]) delete env[nom];
+  const options = prealable ? ["--import", `data:text/javascript,${encodeURIComponent(prealable)}`] : [];
+  return spawnSync(process.execPath, [...options, "relais/boucle.mjs"], { cwd: RACINE, env: { ...env, ...variables }, encoding: "utf8", timeout: 60000 });
+}
+
+test("lancée comme dans le workflow, la boucle démarre et réclame ses variables", () => {
+  const r = commande({});
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /variable manquante : CLOUDFLARE_API_TOKEN/);
+});
+
+/* montre accélérée, faux stockage de Cloudflare et fausse API-Football, installés dans le processus lancé */
+const fauxMonde = (matchs) => `
+  let t = Date.parse("2026-11-26T02:47:00Z"), etat = null;
+  Date.now = () => t;
+  globalThis.setTimeout = (suite, ms = 0, ...reste) => { t += ms; return setImmediate(suite, ...reste); };
+  globalThis.fetch = async (url, options = {}) => {
+    if (String(url).startsWith("https://api.cloudflare.com/")) {
+      if (options.method === "PUT") { etat = options.body; return new Response("{}"); }
+      return etat ? new Response(etat) : new Response("", { status: 404 });
+    }
+    return new Response(JSON.stringify({ errors: [], response: ${JSON.stringify(matchs)} }),
+      { headers: { "x-ratelimit-requests-remaining": "99" } });
+  };`;
+
+for (const [cas, matchs, attendu] of [
+  ["des matchs restent à suivre", [fixture(1, 3, "2026-11-26T17:45:00+00:00", "NS")], "relayer=true"],
+  ["rien n'est à suivre", [], "relayer=false"],
+]) {
+  test(`la commande annonce au workflow ${attendu} quand ${cas}`, () => {
+    const dossier = mkdtempSync(join(tmpdir(), "boucle-"));
+    try {
+      const sortie = join(dossier, "sortie");
+      writeFileSync(sortie, "");
+      const r = commande({ CLOUDFLARE_API_TOKEN: "x", CLOUDFLARE_ACCOUNT_ID: "x", KV_ID: "x", API_FOOTBALL_KEY: "x",
+        DUREE_MAX_MIN: "330", GITHUB_OUTPUT: sortie }, fauxMonde(matchs));
+      assert.equal(r.status, 0, r.stderr);
+      assert.equal(readFileSync(sortie, "utf8").trim(), attendu);
+    } finally {
+      rmSync(dossier, { recursive: true, force: true });
+    }
+  });
+}
+
+test("le workflow sait passer le relais, sans que le suivant coupe le lancement en cours", () => {
+  const yml = readFileSync(join(RACINE, ".github", "workflows", "direct.yml"), "utf8");
+  assert.match(yml, /cancel-in-progress: false/);
+  assert.match(yml, /actions: write/);
+  assert.match(yml, /id: boucle/);
+  assert.match(yml, /if: steps\.boucle\.outputs\.relayer == 'true'/);
+  assert.match(yml, /gh workflow run direct\.yml/);
+  // un lancement long (sinon la chaîne s'emballe), arrêté de lui-même avant le filet du job et la limite de 6 h de GitHub
+  const duree = Number(/DUREE_MAX_MIN: "(\d+)"/.exec(yml)[1]), filet = Number(/timeout-minutes: (\d+)/.exec(yml)[1]);
+  assert.ok(duree >= 300 && duree < filet && filet < 360, `durée ${duree} min, filet ${filet} min`);
 });

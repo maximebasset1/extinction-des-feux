@@ -24,6 +24,11 @@ le Worker ne fait que le servir.
 | `matchs[].g`, `mt` | `[domicile, extérieur]` | score du moment ; score à la mi-temps |
 | `matchs[].ev` | liste de `[minute, arrêts, buts domicile, buts extérieur]` | chronologie des buts : un point à chaque changement de score vu par le relais — **ajouté le 22 novembre 2026** |
 
+Depuis le 26 novembre 2026 (sans nouveau champ), un lancement de la boucle arrivé avant les matchs les attend sans appeler
+l'API : jusqu'au premier coup d'envoi, `maj_utc` peut donc rester à l'heure de lecture du programme, plusieurs heures plus tôt.
+La boucle relit aussi le score final du dernier match avant de s'arrêter, au lieu de le laisser en `FT?`. Fonctionnement et
+limites : `relais/README.md`, « Boucle du direct ».
+
 Le site (depuis le 26 novembre 2026, sans nouveau champ) montre en tête de liste tout match dont `st` est un statut en jeu et
 dont le coup d'envoi date de 4 h au plus, y compris un match qu'il ne rattache à aucun des siens (il affiche alors `h` et `a`).
 Au-delà de 20 min sans relevé (ou de deux `intervalle_min` et 5 min), le score reste affiché avec son heure, sans la mention

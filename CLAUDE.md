@@ -62,7 +62,7 @@ Carte du dépôt :
 - Le badge `DIRECT` n'est mis que sur un relevé frais (`relaisPerime` : 20 min, ou deux intervalles et 5 min). Au-delà : « relevé à HH:MM », sans minute estimée ni chances.
 - Le site ne dit « Aucun match en cours » que s'il le sait. Relais injoignable, en erreur, ou muet pendant un match : `alerteDirect` le dit en clair, sans le message technique de l'API.
 - La page `En direct` lit le relais même sans match : heure de dernière synchronisation, bouton « Actualiser », puis matchs du jour, terminés, et prochains coups d'envoi quand la journée est vide.
-- Les scores dépendent de la boucle `direct.yml` : GitHub lance souvent ses tâches programmées avec des heures de retard (25 novembre 2026 : démarrage à 19:54 UTC, les matchs de 17:45 n'ont pas été suivis). Le site le signale ; il ne peut pas le corriger.
+- Les scores dépendent de la boucle `direct.yml` (`relais/boucle.mjs`). GitHub saute ou retarde de plusieurs heures la plupart des tâches programmées : un lancement arrivé tôt **attend** les matchs du jour (sans appel à l'API), puis **passe le relais** au suivant après 5 h 30 (`workflow_dispatch` avec le jeton du job). Ne pas remettre d'arrêt « prochain match hors de ce créneau ». Le relais exige `cancel-in-progress: false`, `actions: write` et un `DUREE_MAX_MIN` long (sinon la chaîne s'emballe). S'il ne reçoit aucun lancement avant un match, le direct est en retard : le site le signale. Détails et limites : `relais/README.md`.
 - Tests : `tests/navigation.test.mjs` (dont un essai de bout en bout du Worker au site) et `tests/direct.test.mjs`.
 
 ## Charte éditoriale

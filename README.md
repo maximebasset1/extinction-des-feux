@@ -19,7 +19,7 @@ flowchart LR
     F1P["src/ : moteur F1<br/>variables sans fuite du futur, backtest, journal"]
     FTP["football/ : moteur football<br/>Poisson et Dixon-Coles, cotes, simulation de saison, journal"]
     BUILD["scripts/build_site.py<br/>pages et empreintes de cache"]
-    LOOP["relais/boucle.mjs<br/>un tour par minute pendant les matchs"]
+    LOOP["relais/boucle.mjs<br/>attend les matchs du jour, puis un tour par minute"]
   end
   subgraph EDGE["Cloudflare"]
     KV[("Stockage KV<br/>scores et chronologie des buts")]
@@ -51,7 +51,9 @@ pronostics (`data/journal/*.csv`) est enregistré avant la séance ou le coup d'
 **Relais Edge pour le direct.** Une boucle GitHub Actions interroge API-Football (la clé n'existe que là) à un intervalle calculé pour tenir
 le quota gratuit, et range dans le stockage KV de Cloudflare le score de chaque match et la chronologie des buts. Le Worker se contente de les
 servir (`/direct`, lecture seule). Le navigateur recalcule les chances avec le modèle du direct : rien n'est envoyé au relais, et si le
-relais tombe, les lignes gardent le pronostic d'avant-match.
+relais tombe, les lignes gardent le pronostic d'avant-match. GitHub lançant ses tâches programmées avec des heures de retard,
+la boucle attend les matchs du jour dès son démarrage et se relance elle-même quand un job approche de sa durée limite
+([`relais/README.md`](relais/README.md), « Boucle du direct »).
 
 **Découplage F1 / football.** Les deux moteurs, leurs fichiers de données, leurs scripts et leurs styles ne s'importent pas : une panne de
 l'un ne casse jamais l'autre. Le contrat de données F1 ([`docs/contrat-f1.md`](docs/contrat-f1.md)) ne fait qu'ajouter des champs, jamais
@@ -257,7 +259,7 @@ Réglages choisis sur 2021-22, puis jugement semaine par semaine de 2022 à 2026
 
 **Chances en direct.** `football/live.py` calcule, pendant un match, les chances de victoire, de nul et de défaite à partir du score et du temps restant. Chaque équipe marque à un rythme tiré de ses buts attendus, calés pour retrouver au coup d'envoi les chances publiées ; une équipe menée accélère un peu, une équipe qui mène ralentit un peu. Réglé sur 2010-2021 (`football/live_fit.py`, 48 000 matchs de 12 championnats), jugé à la mi-temps sur 17 400 matchs de 2022 à 2026 : log-loss 0,800 contre 0,967 en ignorant le score de la pause, et des chances annoncées proches des fréquences observées. Le même calcul existe en JavaScript (`site/assets/modele-direct.js`) pour tourner dans le navigateur ; un test vérifie que les deux donnent les mêmes chiffres.
 
-Pendant un match, la page de la compétition et l'accueil montrent le score, la minute et ces chances recalculées. Les scores viennent d'API-Football (offre gratuite : 100 appels par jour). `relais/boucle.mjs` tourne dans GitHub Actions (`.github/workflows/direct.yml`, deux créneaux par jour) : il lit le programme du jour une fois, puis les scores en direct seulement pendant nos matchs, à un intervalle calculé pour que le quota tienne jusqu'au dernier match (quelques minutes un samedi chargé, parfois chaque minute en semaine). Il range ces scores dans le stockage d'un Worker Cloudflare (`relais/relais.js`), qui les sert au site à l'adresse `https://extinction-direct.maximebasset1.workers.dev/direct`. Le navigateur fait avancer la minute entre deux relevés et calcule les chances lui-même (`site/assets/direct.js`) : la clé ne quitte jamais GitHub, le site ne reçoit que des scores. API-Football refuse les appels venus de Cloudflare (adresses partagées), d'où cette répartition.
+Pendant un match, la page de la compétition et l'accueil montrent le score, la minute et ces chances recalculées. Les scores viennent d'API-Football (offre gratuite : 100 appels par jour). `relais/boucle.mjs` tourne dans GitHub Actions (`.github/workflows/direct.yml`, un créneau toutes les 2 heures, dont GitHub n'exécute qu'une partie) : il lit le programme du jour, attend les matchs sans appeler l'API (en se relançant si l'attente dépasse un job), puis relève les scores en direct seulement pendant ces matchs, à un intervalle calculé pour que le quota tienne jusqu'au dernier match (quelques minutes un samedi chargé, parfois chaque minute en semaine). Il range ces scores dans le stockage d'un Worker Cloudflare (`relais/relais.js`), qui les sert au site à l'adresse `https://extinction-direct.maximebasset1.workers.dev/direct`. Le navigateur fait avancer la minute entre deux relevés et calcule les chances lui-même (`site/assets/direct.js`) : la clé ne quitte jamais GitHub, le site ne reçoit que des scores. API-Football refuse les appels venus de Cloudflare (adresses partagées), d'où cette répartition.
 
 Deux clés gratuites, rangées dans les secrets du dépôt (*Settings > Secrets and variables > Actions*) :
 - `FOOTBALL_DATA_ORG_TOKEN` (football-data.org) : calendriers complets avec les heures, résultats récents, Ligue des champions ;

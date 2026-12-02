@@ -1,23 +1,28 @@
 name: Direct football
 on:
   schedule:
-    # créneaux toutes les 2 heures de 10 h à 22 h UTC (durée max 3 h 15 chacun) : même si GitHub Actions retarde
-    # ou saute un cron de plusieurs heures, un autre créneau couvre les matchs de Serie A (11 h 30 / 10 h 30 UTC)
-    # jusqu'aux prolongations de Ligue des champions (22 h 30 UTC). Hors fenêtre de match, boucle.mjs rend la main
-    # immédiatement sans consommer de quota API-Football ni tourner à vide.
-    - cron: "15 10,12,14,16,18,20,22 * * *"
+    # GitHub n'exécute qu'une partie des créneaux demandés, avec des heures de retard (relevé dans relais/README.md,
+    # « Boucle du direct »). Les créneaux couvrent donc toute la journée, et un seul lancement avant le premier match
+    # suffit : boucle.mjs attend le match, puis passe le relais.
+    # Sans match à suivre, le lancement rend la main tout de suite, avec au plus un appel à l'API-Football par jour.
+    - cron: "15 */2 * * *"
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   group: direct
-  cancel-in-progress: false
+  cancel-in-progress: false   # indispensable au relais : le lancement suivant attend la fin de celui qui l'a demandé
 jobs:
   boucle:
     runs-on: ubuntu-latest
-    timeout-minutes: 210   # filet de sécurité : la boucle s'arrête d'elle-même à 3 h 15
+    timeout-minutes: 345   # filet de sécurité : la boucle s'arrête d'elle-même à 5 h 30
+    permissions:
+      contents: read
+      actions: write   # pour demander le lancement suivant avec le jeton du job, sans autre secret
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -32,9 +37,24 @@ jobs:
           test -n "$id"
           echo "KV_ID=$id" >> "$GITHUB_ENV"
       - name: Suivre les matchs du jour
+        id: boucle
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
-          DUREE_MAX_MIN: "195"
+          DUREE_MAX_MIN: "330"
         run: node relais/boucle.mjs
+      # seulement après une boucle réussie arrêtée par sa durée maximale : au plus quelques relais par jour.
+      # workflow_dispatch est l'un des rares événements que le jeton du job (GITHUB_TOKEN) peut déclencher.
+      - name: Passer le relais
+        if: steps.boucle.outputs.relayer == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for essai in 1 2 3; do
+            gh workflow run direct.yml --ref "$GITHUB_REF_NAME" && exit 0
+            sleep 30
+          done
+          echo "::error::Relais non passé : le direct est arrêté jusqu'au prochain lancement programmé."
+          exit 1

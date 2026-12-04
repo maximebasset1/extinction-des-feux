@@ -131,3 +131,7 @@ publie_utc,match_id,competition,journee,domicile,exterieur,coup_envoi,p_dom,p_nu
 2026-12-01T16:16:13Z,E0|ENG:Tottenham|ENG:Fulham|2026-12-03,E0,Journée 13,ENG:Tottenham,ENG:Fulham,2026-12-03T20:00:00Z,0.54,0.25,0.21,True
 2026-12-01T16:16:13Z,SP1|ESP:Sociedad|ESP:Real Madrid|2026-12-02,SP1,Journée 23,ESP:Sociedad,ESP:Real Madrid,2026-12-02T18:00:00Z,0.16,0.18,0.66,True
 2026-12-01T16:16:13Z,SP1|ESP:Barcelona|ESP:Ath Madrid|2026-12-02,SP1,Journée 23,ESP:Barcelona,ESP:Ath Madrid,2026-12-02T20:30:00Z,0.67,0.17,0.16,True
+2026-12-04T09:46:28Z,D1|GER:Bayern Munich|GER:Paderborn|2026-12-04,D1,Journée 12,GER:Bayern Munich,GER:Paderborn,2026-12-04T19:30:00Z,0.8,0.13,0.07,False
+2026-12-04T09:46:28Z,SP1|ESP:Alaves|ESP:Espanol|2026-12-04,SP1,Journée 15,ESP:Alaves,ESP:Espanol,2026-12-04T20:00:00Z,0.46,0.3,0.24,False
+2026-12-04T09:46:28Z,I1|ITA:Bologna|ITA:Roma|2026-12-04,I1,Journée 14,ITA:Bologna,ITA:Roma,2026-12-04T19:45:00Z,0.3,0.29,0.41,False
+2026-12-04T09:46:28Z,F1|FRA:Toulouse|FRA:Paris SG|2026-12-04,F1,Journée 13,FRA:Toulouse,FRA:Paris SG,2026-12-04T19:45:00Z,0.17,0.22,0.61,False

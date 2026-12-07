@@ -197,3 +197,21 @@ publie_utc,match_id,competition,journee,domicile,exterieur,coup_envoi,p_dom,p_nu
 2026-12-05T20:27:20Z,LDC|FRA:Lens|NOR:Bodo/Glimt|2026-12-09,LDC,Journée 6,FRA:Lens,NOR:Bodo/Glimt,2026-12-09T20:00:00Z,0.43,0.24,0.33,True
 2026-12-05T20:27:20Z,LDC|AUT:LASK|TUR:Fenerbahce|2026-12-09,LDC,Journée 6,AUT:LASK,TUR:Fenerbahce,2026-12-09T20:00:00Z,0.35,0.24,0.41,True
 2026-12-05T20:27:20Z,LDC|GER:Stuttgart|FRA:Lille|2026-12-09,LDC,Journée 6,GER:Stuttgart,FRA:Lille,2026-12-09T20:00:00Z,0.56,0.22,0.22,True
+2026-12-07T23:01:10Z,LEC|NED:AZ Alkmaar|AUT:Sturm Graz|2026-12-10,LEC,Semaine du 10 décembre,NED:AZ Alkmaar,AUT:Sturm Graz,2026-12-10T17:45:00Z,0.69,0.18,0.13,True
+2026-12-07T23:01:10Z,LEC|BEL:Anderlecht|GER:Hoffenheim|2026-12-10,LEC,Semaine du 10 décembre,BEL:Anderlecht,GER:Hoffenheim,2026-12-10T17:45:00Z,0.37,0.25,0.38,True
+2026-12-07T23:01:10Z,LEC|FRA:Marseille|ESP:Celta|2026-12-10,LEC,Semaine du 10 décembre,FRA:Marseille,ESP:Celta,2026-12-10T17:45:00Z,0.44,0.27,0.29,True
+2026-12-07T23:01:10Z,LEC|CYP:Omonia Nikosia|SCO:Celtic|2026-12-10,LEC,Semaine du 10 décembre,CYP:Omonia Nikosia,SCO:Celtic,2026-12-10T17:45:00Z,0.26,0.24,0.5,True
+2026-12-07T23:01:10Z,LEC|POL:Jagiellonia|ENG:Crystal Palace|2026-12-10,LEC,Semaine du 10 décembre,POL:Jagiellonia,ENG:Crystal Palace,2026-12-10T17:45:00Z,0.25,0.23,0.52,True
+2026-12-07T23:01:10Z,LEC|FRA:Rennes|CRO:Dinamo Zagreb|2026-12-10,LEC,Semaine du 10 décembre,FRA:Rennes,CRO:Dinamo Zagreb,2026-12-10T17:45:00Z,0.62,0.21,0.17,True
+2026-12-07T23:01:10Z,LEC|ARM:FC Ararat-Armenia|NED:Nijmegen|2026-12-10,LEC,Semaine du 10 décembre,ARM:FC Ararat-Armenia,NED:Nijmegen,2026-12-10T17:45:00Z,0.13,0.19,0.68,True
+2026-12-07T23:01:10Z,LEC|ISR:Hapoel Be'er Sheva|ITA:Juventus|2026-12-10,LEC,Semaine du 10 décembre,ISR:Hapoel Be'er Sheva,ITA:Juventus,2026-12-10T17:45:00Z,0.09,0.16,0.75,True
+2026-12-07T23:01:10Z,LEC|SVN:NK Celje|GRE:Olympiakos|2026-12-10,LEC,Semaine du 10 décembre,SVN:NK Celje,GRE:Olympiakos,2026-12-10T17:45:00Z,0.19,0.28,0.53,True
+2026-12-07T23:01:10Z,LEC|ITA:Milan|ENG:Sunderland|2026-12-10,LEC,Semaine du 10 décembre,ITA:Milan,ENG:Sunderland,2026-12-10T20:00:00Z,0.55,0.25,0.2,True
+2026-12-07T23:01:10Z,LEC|GER:Leverkusen|TUR:Besiktas|2026-12-10,LEC,Semaine du 10 décembre,GER:Leverkusen,TUR:Besiktas,2026-12-10T20:00:00Z,0.67,0.18,0.15,True
+2026-12-07T23:01:10Z,LEC|POR:Benfica|GRE:OFI Crete|2026-12-10,LEC,Semaine du 10 décembre,POR:Benfica,GRE:OFI Crete,2026-12-10T20:00:00Z,0.9,0.07,0.03,True
+2026-12-07T23:01:10Z,LEC|ENG:Bournemouth|CZE:Viktoria Plzeň|2026-12-10,LEC,Semaine du 10 décembre,ENG:Bournemouth,CZE:Viktoria Plzeň,2026-12-10T20:00:00Z,0.79,0.13,0.08,True
+2026-12-07T23:01:10Z,LEC|POL:Lech Poznan|HUN:Ferencvárosi TC|2026-12-10,LEC,Semaine du 10 décembre,POL:Lech Poznan,HUN:Ferencvárosi TC,2026-12-10T20:00:00Z,0.48,0.25,0.27,True
+2026-12-07T23:01:10Z,LEC|BUL:PFC Levski Sofia|NOR:Lillestrom|2026-12-10,LEC,Semaine du 10 décembre,BUL:PFC Levski Sofia,NOR:Lillestrom,2026-12-10T20:00:00Z,0.49,0.29,0.22,True
+2026-12-07T23:01:10Z,LEC|FRA:Lyon|BEL:St. Gilloise|2026-12-10,LEC,Semaine du 10 décembre,FRA:Lyon,BEL:St. Gilloise,2026-12-10T20:00:00Z,0.44,0.27,0.29,True
+2026-12-07T23:01:10Z,LEC|ESP:Sociedad|POR:Torreense|2026-12-10,LEC,Semaine du 10 décembre,ESP:Sociedad,POR:Torreense,2026-12-10T20:00:00Z,0.83,0.12,0.05,True
+2026-12-07T23:01:10Z,LEC|AUT:Salzburg|CZE:AC Sparta Praha|2026-12-10,LEC,Semaine du 10 décembre,AUT:Salzburg,CZE:AC Sparta Praha,2026-12-10T20:00:00Z,0.55,0.22,0.23,True

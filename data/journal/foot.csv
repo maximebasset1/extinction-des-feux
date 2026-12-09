@@ -215,3 +215,4 @@ publie_utc,match_id,competition,journee,domicile,exterieur,coup_envoi,p_dom,p_nu
 2026-12-07T23:01:10Z,LEC|FRA:Lyon|BEL:St. Gilloise|2026-12-10,LEC,Semaine du 10 décembre,FRA:Lyon,BEL:St. Gilloise,2026-12-10T20:00:00Z,0.44,0.27,0.29,True
 2026-12-07T23:01:10Z,LEC|ESP:Sociedad|POR:Torreense|2026-12-10,LEC,Semaine du 10 décembre,ESP:Sociedad,POR:Torreense,2026-12-10T20:00:00Z,0.83,0.12,0.05,True
 2026-12-07T23:01:10Z,LEC|AUT:Salzburg|CZE:AC Sparta Praha|2026-12-10,LEC,Semaine du 10 décembre,AUT:Salzburg,CZE:AC Sparta Praha,2026-12-10T20:00:00Z,0.55,0.22,0.23,True
+2026-12-09T11:40:28Z,SP1|ESP:Vallecano|ESP:Ath Bilbao|2026-12-09,SP1,Journée 8,ESP:Vallecano,ESP:Ath Bilbao,2026-12-09T19:00:00Z,0.37,0.31,0.32,False

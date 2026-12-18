@@ -264,3 +264,6 @@ publie_utc,match_id,competition,journee,domicile,exterieur,coup_envoi,p_dom,p_nu
 2026-12-11T15:00:59Z,F1|FRA:Lorient|FRA:Lille|2026-12-13,F1,Journée 14,FRA:Lorient,FRA:Lille,2026-12-13T14:00:00Z,0.31,0.3,0.39,True
 2026-12-11T15:00:59Z,F1|FRA:Rennes|FRA:Monaco|2026-12-13,F1,Journée 14,FRA:Rennes,FRA:Monaco,2026-12-13T16:15:00Z,0.41,0.25,0.34,True
 2026-12-11T15:00:59Z,F1|FRA:Lyon|FRA:Marseille|2026-12-13,F1,Journée 14,FRA:Lyon,FRA:Marseille,2026-12-13T19:45:00Z,0.44,0.26,0.3,True
+2026-12-18T11:17:06Z,D1|GER:Bayern Munich|GER:Werder Bremen|2026-12-18,D1,Journée 14,GER:Bayern Munich,GER:Werder Bremen,2026-12-18T19:30:00Z,0.77,0.14,0.09,False
+2026-12-18T11:17:06Z,I1|ITA:Frosinone|ITA:Lazio|2026-12-18,I1,Journée 16,ITA:Frosinone,ITA:Lazio,2026-12-18T17:30:00Z,0.38,0.24,0.38,False
+2026-12-18T11:17:06Z,I1|ITA:Lecce|ITA:Inter|2026-12-18,I1,Journée 16,ITA:Lecce,ITA:Inter,2026-12-18T19:45:00Z,0.14,0.23,0.63,False
